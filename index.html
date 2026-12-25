@@ -90,7 +90,7 @@ async function ask(by,prompt){
  try{const r=await puter.ai.chat(prompt,{model:MODEL[by],stream:true});
   for await(const part of r){if(c.stop)break;if(part&&part.text){out+=part.text;m.text=out;if(m.node)m.node.textContent=out}}
   if(!out)throw new Error('empty');m.text=out}
- catch(e){if(out)m.text=out;else{chat.msgs.splice(chat.msgs.indexOf(m),1);if(!c.stop){ctl=null;$('stop').hidden=true;note('ما وصل رد تلقائي. استعمل النسخ واللصق.');return manual()}}}
+ catch(e){if(out)m.text=out;else{chat.msgs.splice(chat.msgs.indexOf(m),1);if(!c.stop){ctl=null;$('stop').hidden=true;note('ما وصل رد. السبب: '+String(e&&(e.error&&e.error.message||e.message||e.msg||e.error)||JSON.stringify(e)).slice(0,200));return manual()}}}
  ctl=null;$('stop').hidden=true;save();render()}
 const askGpt=p=>ask('gpt',p),askClaude=p=>ask('claude',p);
 function review(to,m){
