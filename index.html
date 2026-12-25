@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#16202e">
 <title>فريق الذكاء الاصطناعي</title>
-<meta name="claude:search" content="تطبيق محادثة عربي يجمع Claude و ChatGPT في حوار واحد. Claude يرد مباشرة، ورد ChatGPT يُنقل بالنسخ واللصق، وكل واحد يراجع رد الآخر. AI Team group chat.">
+<meta name="claude:search" content="تطبيق محادثة عربي يجمع Claude و ChatGPT في حوار واحد. Claude و ChatGPT يردان عبر Puter، وكل واحد يراجع رد الآخر. AI Team group chat.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -53,6 +53,7 @@ footer{padding:10px 12px;border-top:1px solid var(--line)}
 <input type="file" id="file" hidden accept="image/*,.txt,.md,.js,.html,.css,.json,.csv,.py,.gd">
 <div class="hint" id="note"></div>
 </footer>
+<script src="https://js.puter.com/v2/"></script>
 <script>
 const $=i=>document.getElementById(i),KEY='aiteam';
 let chats=[],cur,who='both',att=null,sample=null,ctl=null;
@@ -67,7 +68,7 @@ function history(){return cur.msgs.filter(m=>m.text&&!m.wait).map(m=>({me:'ال�
 function render(){
  const log=$('log');log.textContent='';
  $('list').textContent='';chats.forEach((c,i)=>{const o=el('option','',c.title);o.value=i;o.selected=c===cur;$('list').append(o)});
- if(!cur.msgs.length)log.append(el('p','hint','اختر من يرد ثم اكتب طلبك. تنسخ الطلب إلى Claude أو ChatGPT ثم تلصق الرد هنا.'));
+ if(!cur.msgs.length)log.append(el('p','hint','اختر من يرد ثم اكتب طلبك. الرد تلقائي عبر خدمة Puter، وأول مرة بتطلب منك تسجيل فيها. رسائلك بتمر عبرها، فلا تكتب فيها أسراراً.'));
  cur.msgs.forEach(m=>{
   const d=el('div','m '+m.by);if(m.by==='me'&&me.name)d.append(el('b','',me.name));if(m.by!=='me')d.append(el('b','',m.by==='gpt'?'ChatGPT':'Claude'));
   const t=el('div','t',m.text);d.append(t);m.node=t;
@@ -80,13 +81,18 @@ function render(){
   else if(m.by==='gpt'&&!ctl)a.append(btn('اطلب من Claude مراجعته',()=>review('claude',m)));
   d.append(a);log.append(d)});
  log.scrollTop=log.scrollHeight}
-function askGpt(prompt){cur.msgs.push({by:'gpt',text:'',wait:true,prompt});save();render()}
-async function askClaude(prompt,img){
- if(!sample){cur.msgs.push({by:'claude',text:'',wait:true,prompt});save();render();return}
- const m={by:'claude',text:'يكتب…'};cur.msgs.push(m);const chat=cur;ctl=new AbortController();$('stop').hidden=false;render();
- try{const r=await sample(prompt,{signal:ctl.signal,cache:false,images:img?[img]:undefined,onText:({text})=>{m.text=text;if(m.node)m.node.textContent=text}});m.text=r.text}
- catch(e){m.text=e.text||'';if(!m.text)chat.msgs.splice(chat.msgs.indexOf(m),1);note(e.code==='rate_limited'?'وصلت لحد الاستخدام، جرّب بعد قليل.':ctl.signal.aborted?'أوقفت الرد.':'لم يصل رد Claude. حاول مرة أخرى.')}
+const MODEL={claude:'claude-sonnet-5-6',gpt:'openai/gpt-5.4-nano'};
+async function ask(by,prompt){
+ const manual=()=>{cur.msgs.push({by,text:'',wait:true,prompt});save();render()};
+ if(!window.puter)return manual();
+ const chat=cur,m={by,text:'يكتب…'};chat.msgs.push(m);const c=ctl={stop:false,abort(){this.stop=true}};$('stop').hidden=false;render();
+ let out='';
+ try{const r=await puter.ai.chat(prompt,{model:MODEL[by],stream:true});
+  for await(const part of r){if(c.stop)break;if(part&&part.text){out+=part.text;m.text=out;if(m.node)m.node.textContent=out}}
+  if(!out)throw new Error('empty');m.text=out}
+ catch(e){if(out)m.text=out;else{chat.msgs.splice(chat.msgs.indexOf(m),1);if(!c.stop){ctl=null;$('stop').hidden=true;note('ما وصل رد تلقائي. استعمل النسخ واللصق.');return manual()}}}
  ctl=null;$('stop').hidden=true;save();render()}
+const askGpt=p=>ask('gpt',p),askClaude=p=>ask('claude',p);
 function review(to,m){
  if(ctl)return;
  const p='أنت في فريق مع نموذج آخر. المحادثة:\n'+history()+'\n\nراجع هذا الرد بصدق: ما الصحيح فيه، ما الخطأ أو الناقص، وما النسخة الأفضل:\n'+m.text+'\n\nأجب بلغة المستخدم.';
@@ -99,9 +105,9 @@ $('send').onclick=()=>{
  cur.msgs.push({by:'me',text:q+(f?'\n📎 '+f.name:''),full});
  const p=(before?'المحادثة السابقة:\n'+before+'\n\n':'')+'طلب المستخدم:\n'+full;
  $('q').value='';att=null;$('attach').textContent='إرفاق ملف';
- if(who!=='claude'){askGpt(p);if(f&&f.img)note('أرفق الصورة في ChatGPT بنفسك.')}
- if(who!=='gpt')askClaude(p,f&&f.img);
- save();render()};
+ if(f&&f.img)note('الصورة ما بتنبعت تلقائياً.');
+ const to=who;save();render();
+ (async()=>{if(to!=='claude')await askGpt(p);if(to!=='gpt')await askClaude(p)})()};
 $('stop').onclick=()=>ctl&&ctl.abort();
 $('new').onclick=()=>{if(!ctl)fresh()};
 $('list').onchange=e=>{if(!ctl)cur=chats[e.target.value];render()};
