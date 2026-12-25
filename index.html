@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#16202e">
+<title>فريق الذكاء الاصطناعي</title>
+<meta name="claude:search" content="تطبيق محادثة عربي يجمع Claude و ChatGPT في حوار واحد. Claude يرد مباشرة، ورد ChatGPT يُنقل بالنسخ واللصق، وكل واحد يراجع رد الآخر. AI Team group chat.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef1f4;--card:#fff;--ink:#16202e;--mute:#5d6878;--line:#d5dbe3;--c:#7a3e8e;--g:#0b7566;--btn:#16202e;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10151d;--card:#1a212c;--ink:#e8ecf2;--mute:#9aa5b5;--line:#2c3644;--c:#d29be4;--g:#55c9b5;--btn:#e8ecf2;--on:#10151d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10151d;--card:#1a212c;--ink:#e8ecf2;--mute:#9aa5b5;--line:#2c3644;--c:#d29be4;--g:#55c9b5;--btn:#e8ecf2;--on:#10151d}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.7 "IBM Plex Sans Arabic",Tahoma,sans-serif;display:flex;flex-direction:column;max-width:760px;margin:auto}
+button,select,textarea{font:inherit;color:inherit}
+button,select{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 12px;cursor:pointer}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(92vw,420px)}dialog label{display:block;margin:10px 0}dialog input,dialog select{display:block;width:100%;max-width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px}header{flex-wrap:wrap;display:flex;gap:8px;padding:10px 12px;align-items:center;border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0;flex:1}select{max-width:35%}
+main{flex:1;overflow-y:auto;padding:14px 12px}
+.m{background:var(--card);border-radius:14px;padding:8px 14px;margin:0 0 12px;max-width:90%;overflow-wrap:anywhere}
+.m b{display:block;font-size:13px}.t{white-space:pre-wrap;unicode-bidi:plaintext;text-align:start}
+.me{background:var(--btn);color:var(--on);width:fit-content}
+.claude{border-inline-start:4px solid var(--c);margin-inline-end:auto}.claude b{color:var(--c)}
+.gpt{border-inline-end:4px solid var(--g);margin-inline-start:auto}.gpt b{color:var(--g)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:13px}
+textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;resize:vertical}
+footer{padding:10px 12px;border-top:1px solid var(--line)}
+.row{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.who button[aria-pressed=true]{background:var(--btn);color:var(--on)}
+#send{margin-inline-start:auto;background:var(--btn);color:var(--on)}
+.hint{color:var(--mute);font-size:14px}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><h1>فريق الذكاء الاصطناعي</h1><select id="list" aria-label="المحادثات المحفوظة"></select><button id="new">محادثة جديدة</button><button id="openset">الإعدادات</button></header>
+<dialog id="set" aria-label="الإعدادات">
+<b>ملفك الشخصي</b>
+<label>اسمك<input id="uname" maxlength="30"></label>
+<label>من يرد عليك عادةً<select id="def"><option value="both">الاثنان</option><option value="claude">Claude</option><option value="gpt">ChatGPT</option></select></label>
+<label>حجم الخط<select id="size"><option value="16px">عادي</option><option value="18px">كبير</option><option value="14px">صغير</option></select></label>
+<details><summary>الباقات والاشتراكات</summary><p><b>هذا التطبيق:</b> ما يأخذ منك أي دفع.</p><p><b>المجاني:</b> Claude ضمن حد حسابك، و ChatGPT من حسابك عنده.</p><p><b>المدفوع:</b> الاشتراك يكون من الموقع الرسمي لكل خدمة فقط. راجع السعر والتوفر هناك.</p></details>
+<div class="row"><button id="saveset">حفظ</button><button id="wipe">حذف كل المحادثات</button><button id="closeset">إغلاق</button></div>
+</dialog>
+<main id="log" aria-live="polite"></main>
+<footer>
+<textarea id="q" rows="2" placeholder="اكتب طلبك للفريق" aria-label="طلبك"></textarea>
+<div class="row who">
+<button data-w="claude">Claude</button><button data-w="gpt">ChatGPT</button><button data-w="both">الاثنان</button>
+<button id="attach">إرفاق ملف</button><button id="stop" hidden>إيقاف</button><button id="send">إرسال</button>
+</div>
+<input type="file" id="file" hidden accept="image/*,.txt,.md,.js,.html,.css,.json,.csv,.py,.gd">
+<div class="hint" id="note"></div>
+</footer>
+<script>
+const $=i=>document.getElementById(i),KEY='aiteam';
+let chats=[],cur,who='both',att=null,sample=null,ctl=null;
+try{chats=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(chats))}catch(e){note('تعذّر الحفظ على هذا الجهاز.')}}
+function note(s){$('note').textContent=s}
+function fresh(){cur=chats[0]&&!chats[0].msgs.length?chats[0]:{title:'محادثة جديدة',msgs:[]};if(cur!==chats[0])chats.unshift(cur);render()}
+function btn(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b}
+function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text!=null)e.textContent=text;return e}
+async function copy(t,box){try{await navigator.clipboard.writeText(t);note('تم النسخ. الصقه في التطبيق المطلوب ثم الصق رده هنا.')}catch(e){const a=el('textarea','',t);a.rows=4;box.append(a);a.select();note('انسخ النص المحدد يدوياً.')}}
+function history(){return cur.msgs.filter(m=>m.text&&!m.wait).map(m=>({me:'المستخدم',claude:'Claude',gpt:'ChatGPT'}[m.by])+': '+(m.full||m.text)).join('\n\n').slice(-12000)}
+function render(){
+ const log=$('log');log.textContent='';
+ $('list').textContent='';chats.forEach((c,i)=>{const o=el('option','',c.title);o.value=i;o.selected=c===cur;$('list').append(o)});
+ if(!cur.msgs.length)log.append(el('p','hint','اختر من يرد ثم اكتب طلبك. تنسخ الطلب إلى Claude أو ChatGPT ثم تلصق الرد هنا.'));
+ cur.msgs.forEach(m=>{
+  const d=el('div','m '+m.by);if(m.by==='me'&&me.name)d.append(el('b','',me.name));if(m.by!=='me')d.append(el('b','',m.by==='gpt'?'ChatGPT':'Claude'));
+  const t=el('div','t',m.text);d.append(t);m.node=t;
+  const a=el('div','acts');
+  if(m.wait){
+   const box=el('textarea','');box.rows=3;const n=m.by==='gpt'?'ChatGPT':'Claude';box.placeholder='الصق رد '+n+' هنا';box.value=m.draft||'';box.oninput=()=>{m.draft=box.value};
+   d.append(box);
+   a.append(btn('نسخ الطلب لـ '+n,()=>copy(m.prompt,d)),btn('إضافة الرد',()=>{if(!box.value.trim())return note('الصق الرد أولاً.');m.text=box.value.trim();delete m.wait;save();render()}));
+  }else if(m.by==='claude'&&m.text&&!ctl)a.append(btn('اطلب من ChatGPT مراجعته',()=>review('gpt',m)));
+  else if(m.by==='gpt'&&!ctl)a.append(btn('اطلب من Claude مراجعته',()=>review('claude',m)));
+  d.append(a);log.append(d)});
+ log.scrollTop=log.scrollHeight}
+function askGpt(prompt){cur.msgs.push({by:'gpt',text:'',wait:true,prompt});save();render()}
+async function askClaude(prompt,img){
+ if(!sample){cur.msgs.push({by:'claude',text:'',wait:true,prompt});save();render();return}
+ const m={by:'claude',text:'يكتب…'};cur.msgs.push(m);const chat=cur;ctl=new AbortController();$('stop').hidden=false;render();
+ try{const r=await sample(prompt,{signal:ctl.signal,cache:false,images:img?[img]:undefined,onText:({text})=>{m.text=text;if(m.node)m.node.textContent=text}});m.text=r.text}
+ catch(e){m.text=e.text||'';if(!m.text)chat.msgs.splice(chat.msgs.indexOf(m),1);note(e.code==='rate_limited'?'وصلت لحد الاستخدام، جرّب بعد قليل.':ctl.signal.aborted?'أوقفت الرد.':'لم يصل رد Claude. حاول مرة أخرى.')}
+ ctl=null;$('stop').hidden=true;save();render()}
+function review(to,m){
+ if(ctl)return;
+ const p='أنت في فريق مع نموذج آخر. المحادثة:\n'+history()+'\n\nراجع هذا الرد بصدق: ما الصحيح فيه، ما الخطأ أو الناقص، وما النسخة الأفضل:\n'+m.text+'\n\nأجب بلغة المستخدم.';
+ to==='gpt'?askGpt(p):askClaude(p)}
+$('send').onclick=()=>{
+ const q=$('q').value.trim();if(ctl)return note('انتظر انتهاء الرد أو اضغط إيقاف.');if(!q)return note('اكتب طلبك أولاً.');
+ note('');const before=history(),f=att;
+ const full=q+(f&&f.text?'\n\nمحتوى الملف '+f.name+':\n'+f.text:'');
+ if(!cur.msgs.length)cur.title=q.slice(0,30);
+ cur.msgs.push({by:'me',text:q+(f?'\n📎 '+f.name:''),full});
+ const p=(before?'المحادثة السابقة:\n'+before+'\n\n':'')+'طلب المستخدم:\n'+full;
+ $('q').value='';att=null;$('attach').textContent='إرفاق ملف';
+ if(who!=='claude'){askGpt(p);if(f&&f.img)note('أرفق الصورة في ChatGPT بنفسك.')}
+ if(who!=='gpt')askClaude(p,f&&f.img);
+ save();render()};
+$('stop').onclick=()=>ctl&&ctl.abort();
+$('new').onclick=()=>{if(!ctl)fresh()};
+$('list').onchange=e=>{if(!ctl)cur=chats[e.target.value];render()};
+$('attach').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ att={name:f.name};if(f.type.startsWith('image/'))att.img=f;else att.text=(await f.text()).slice(0,8000);
+ $('attach').textContent='📎 '+f.name.slice(0,18)};
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{who=b.dataset.w;mark()});
+function mark(){document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===who))}
+let me={name:'',def:'both',size:'16px'},sure=false;
+try{Object.assign(me,JSON.parse(localStorage.getItem(KEY+'-me')))}catch(e){}
+function apply(){who=me.def;document.body.style.fontSize=me.size;mark()}
+$('openset').onclick=()=>{$('uname').value=me.name;$('def').value=me.def;$('size').value=me.size;sure=false;$('wipe').textContent='حذف كل المحادثات';$('set').showModal()};
+$('closeset').onclick=()=>$('set').close();
+$('saveset').onclick=()=>{me={name:$('uname').value.trim(),def:$('def').value,size:$('size').value};try{localStorage.setItem(KEY+'-me',JSON.stringify(me))}catch(e){note('تعذّر حفظ الإعدادات.')}apply();render();$('set').close()};
+$('wipe').onclick=()=>{if(ctl)return;if(!sure){sure=true;$('wipe').textContent='اضغط مرة ثانية للتأكيد';return}chats=[];fresh();save();$('set').close()};
+apply();fresh();
+window.claude&&window.claude.use('sample').then(s=>{sample=s;render()});
+</script>
+</body>
+</html>
